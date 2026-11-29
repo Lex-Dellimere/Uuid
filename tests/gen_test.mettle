@@ -50,7 +50,6 @@ fn check_v7() {
     p = u;
   }
   t_ok("v7 frozen stays near", uuid_unix_ms(p, &ms) && ms >= (uint64)1000 && ms <= (uint64)1001);
-  // Counter overflow moves to the next millisecond.
   g.counter = 0x3FFFFFFFFFF;
   var o: Uuid = uuid_v7_next(&g, 1000);
   t_ok("v7 overflow", uuid_cmp(p, o) < 0 && uuid_unix_ms(o, &ms) && ms == g.last_ms);

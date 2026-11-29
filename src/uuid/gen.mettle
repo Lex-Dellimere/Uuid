@@ -1,16 +1,4 @@
-// gen: making UUIDs of every RFC 9562 version.
-//
-//   v1  time (100 ns since 1582-10-15) + clock sequence + node   section 5.1
-//   v3  MD5 of namespace + name                                  section 5.3
-//   v4  random                                                    section 5.4
-//   v5  SHA-1 of namespace + name                                 section 5.5
-//   v6  v1 with the time bits reordered so it sorts by time       section 5.6
-//   v7  Unix milliseconds + random, sorts by time                 section 5.7
-//   v8  your own 122 bits                                         section 5.8
-//
-// The *_from builders take every field and are pure, for tests and for
-// callers who bring their own clock. The plain calls read the clock and
-// std/random and are safe to call from many threads.
+// Constructors for UUID versions 1, 3, 4, 5, 6, 7 and 8, and readers for their fields.
 
 import "std/core";
 import "std/random";
@@ -22,14 +10,10 @@ import "cryptex/cryptex";
 // 100 ns intervals between 1582-10-15 and 1970-01-01.
 const UG_GREGORIAN_OFFSET: uint64 = 0x01B21DD213814000;
 
-// ---- Namespaces (RFC 9562 section 6.6) -----------------------------------
-
 export fn uuid_ns_dns() -> Uuid { return uuid_from_u64((uint64)0x6ba7b8109dad11d1, (uint64)0x80b400c04fd430c8); }
 export fn uuid_ns_url() -> Uuid { return uuid_from_u64((uint64)0x6ba7b8119dad11d1, (uint64)0x80b400c04fd430c8); }
 export fn uuid_ns_oid() -> Uuid { return uuid_from_u64((uint64)0x6ba7b8129dad11d1, (uint64)0x80b400c04fd430c8); }
 export fn uuid_ns_x500() -> Uuid { return uuid_from_u64((uint64)0x6ba7b8149dad11d1, (uint64)0x80b400c04fd430c8); }
-
-// ---- v3 and v5 ------------------------------------------------------------
 
 fn ug_named(ns: Uuid, p: uint8*, n: int64, sha1: bool, version: int32) -> Uuid {
   var u: Uuid;
@@ -54,7 +38,6 @@ fn ug_named(ns: Uuid, p: uint8*, n: int64, sha1: bool, version: int32) -> Uuid {
   return u;
 }
 
-// Version 3: MD5 of the namespace's 16 bytes followed by the name's bytes.
 export fn uuid_v3_bytes(ns: Uuid, p: uint8*, n: int64) -> Uuid {
   return ug_named(ns, p, n, false, 3);
 }
@@ -63,7 +46,6 @@ export fn uuid_v3(ns: Uuid, name: string) -> Uuid {
   return ug_named(ns, (uint8*)name.chars, (int64)name.length, false, 3);
 }
 
-// Version 5: SHA-1, otherwise the same as version 3. Prefer it to v3.
 export fn uuid_v5_bytes(ns: Uuid, p: uint8*, n: int64) -> Uuid {
   return ug_named(ns, p, n, true, 5);
 }
@@ -72,11 +54,7 @@ export fn uuid_v5(ns: Uuid, name: string) -> Uuid {
   return ug_named(ns, (uint8*)name.chars, (int64)name.length, true, 5);
 }
 
-// ---- v4 --------------------------------------------------------------------
-
-// Random bytes are read from the OS 256 at a time and handed out 16 at a
-// time, which saves a system call per UUID (Go's google/uuid does the same
-// with its rand pool). The lock keeps threads from sharing bytes.
+// Reads 256 bytes from the OS at a time and hands out 16 per UUID, under a lock.
 var ug_pool: uint8[256];
 var ug_pool_at: int64 = 256;
 var ug_pool_lock: SyncMutex;
@@ -103,7 +81,6 @@ fn ug_random16(out: uint8*) {
   sync_mutex_unlock(&ug_pool_lock);
 }
 
-// 64 random bits from the pool.
 fn ug_rand64() -> uint64 {
   var r: uint8[16];
   ug_random16(&r[0]);
@@ -112,23 +89,20 @@ fn ug_rand64() -> uint64 {
   return v;
 }
 
-// Version 4 from 16 bytes you supply: version and variant bits are set over
-// them.
+// The version and variant bits overwrite the supplied bytes.
 export fn uuid_v4_from(p: uint8*) -> Uuid {
   var u: Uuid = uuid_from_bytes(p);
   uuid_set_version(&u, 4);
   return u;
 }
 
-// A random version 4 UUID: 122 random bits from the OS.
 export fn uuid_v4() -> Uuid {
   var r: uint8[16];
   ug_random16(&r[0]);
   return uuid_v4_from(&r[0]);
 }
 
-// Fills out[0..n] with random v4 UUIDs using one read from the OS.
-// Returns false (and fills nothing) if the OS gives no randomness.
+// Returns false and fills nothing if the OS gives no randomness.
 export fn uuid_v4_fill(out: Uuid*, n: int64) -> bool {
   if (n <= 0) { return true; }
   if (random_bytes((uint8*)out, n * 16) != 0) { return false; }
@@ -136,10 +110,7 @@ export fn uuid_v4_fill(out: Uuid*, n: int64) -> bool {
   return true;
 }
 
-// ---- v1 and v6 -------------------------------------------------------------
-
-// Version 1 from its fields: ticks is the count of 100 ns intervals since
-// 1582-10-15 (60 bits), clock_seq is 14 bits and node is 6 bytes.
+// ticks: 100 ns intervals since 1582-10-15 (60 bits); clock_seq is 14 bits; node is 6 bytes.
 export fn uuid_v1_from(ticks: uint64, clock_seq: uint16, node: uint8*) -> Uuid {
   var t: uint64 = ticks & (uint64)0x0FFFFFFFFFFFFFFF;
   var u: Uuid;
@@ -161,8 +132,6 @@ export fn uuid_v1_from(ticks: uint64, clock_seq: uint16, node: uint8*) -> Uuid {
   return u;
 }
 
-// Version 6 from the same fields as version 1. The 60-bit time is stored
-// high bits first, so v6 values sort by time.
 export fn uuid_v6_from(ticks: uint64, clock_seq: uint16, node: uint8*) -> Uuid {
   var t: uint64 = ticks & (uint64)0x0FFFFFFFFFFFFFFF;
   var u: Uuid;
@@ -177,11 +146,8 @@ export fn uuid_v6_from(ticks: uint64, clock_seq: uint16, node: uint8*) -> Uuid {
   return u;
 }
 
-// The clock shared by v1 and v6. The node is random with the multicast bit
-// set, as RFC 9562 section 6.10 asks when no MAC address is used, so it can
-// never clash with a real one. Two calls in the same 100 ns tick, or a
-// clock that steps back, get the last tick plus one: values stay unique and
-// in order.
+// Shared by v1 and v6. Two calls in one tick, or a clock that steps back, get the last tick plus one.
+// The node is random with the multicast bit set (RFC 9562 section 6.10).
 var ug_clock_lock: SyncMutex;
 var ug_clock_ready: bool = false;
 var ug_last_ticks: uint64 = 0;
@@ -197,7 +163,7 @@ fn ug_clock_setup() {
   ug_clock_ready = true;
 }
 
-// Uses this 6-byte node (say, a MAC address) for v1 and v6 from now on.
+// Sets the 6-byte node (say, a MAC address) for v1 and v6.
 export fn uuid_set_node(node: uint8*) {
   sync_mutex_lock(&ug_clock_lock);
   if (!ug_clock_ready) { ug_clock_setup(); }
@@ -238,10 +204,7 @@ export fn uuid_v6() -> Uuid {
   return uuid_v6_from(t, s, &node[0]);
 }
 
-// ---- v7 --------------------------------------------------------------------
-
-// Version 7 from its fields: 48-bit Unix milliseconds, 12 bits rand_a and
-// 62 bits rand_b (extra high bits are dropped).
+// 48-bit Unix milliseconds, 12 bits rand_a and 62 bits rand_b; extra high bits are dropped.
 export fn uuid_v7_from(unix_ms: uint64, rand_a: uint16, rand_b: uint64) -> Uuid {
   var u: Uuid;
   for i in 0..6 { u.b[i] = (uint8)(unix_ms >> (uint64)(40 - 8 * i)); }
@@ -252,13 +215,8 @@ export fn uuid_v7_from(unix_ms: uint64, rand_a: uint16, rand_b: uint64) -> Uuid 
   return u;
 }
 
-// A v7 generator. Inside one millisecond it counts up, so every value it
-// gives is larger than the one before (RFC 9562 section 6.2, method 1 with
-// a 42-bit counter in rand_a and the top of rand_b, as Rust's uuid crate
-// does). Each new millisecond seeds the counter with 41 random bits, so the
-// values are still hard to guess. If the counter runs out the generator
-// moves to the next millisecond, and a clock that steps back is ignored
-// until it passes the last time used. Zero-initialised is ready to use.
+// RFC 9562 section 6.2 method 1: a 42-bit counter, seeded with 41 random bits each millisecond.
+// Overflow moves to the next millisecond; a clock that steps back is ignored. Zero-initialised is ready to use.
 export struct UuidV7Gen {
   last_ms: uint64;
   counter: uint64;
@@ -270,8 +228,7 @@ fn ug_seed() -> uint64 {
   return ug_rand64() & (uint64)0x1FFFFFFFFFF; // 41 bits: room to count
 }
 
-// The next v7 value from g, for the time unix_ms. Not locked: give each
-// thread its own generator, or use uuid_v7().
+// Not locked: give each thread its own generator, or use uuid_v7().
 export fn uuid_v7_next(g: UuidV7Gen*, unix_ms: uint64) -> Uuid {
   if (unix_ms > g->last_ms) {
     g->last_ms = unix_ms;
@@ -292,7 +249,7 @@ export fn uuid_v7_next(g: UuidV7Gen*, unix_ms: uint64) -> Uuid {
 var ug_v7: UuidV7Gen;
 var ug_v7_lock: SyncMutex;
 
-// A v7 UUID for now. Values from this process only ever go up.
+// Values from this process only ever go up.
 export fn uuid_v7() -> Uuid {
   var ms: uint64 = (uint64)time_unix_ms();
   sync_mutex_lock(&ug_v7_lock);
@@ -301,8 +258,7 @@ export fn uuid_v7() -> Uuid {
   return u;
 }
 
-// A v7 UUID for a given time with 74 fresh random bits and no ordering
-// promise inside the millisecond.
+// No ordering promise inside the millisecond.
 export fn uuid_v7_at(unix_ms: uint64) -> Uuid {
   var r: uint8[16];
   ug_random16(&r[0]);
@@ -312,20 +268,14 @@ export fn uuid_v7_at(unix_ms: uint64) -> Uuid {
   return u;
 }
 
-// ---- v8 --------------------------------------------------------------------
-
-// Version 8: your 16 bytes with the version and variant bits set over them.
-// What the other 122 bits mean is up to you (RFC 9562 section 5.8).
+// Sets the version and variant bits over your 16 bytes.
 export fn uuid_v8(p: uint8*) -> Uuid {
   var u: Uuid = uuid_from_bytes(p);
   uuid_set_version(&u, 8);
   return u;
 }
 
-// ---- Reading fields back ---------------------------------------------------
-
-// The 60-bit time of a v1 or v6 UUID, in 100 ns intervals since 1582-10-15.
-// False for other versions.
+// 100 ns intervals since 1582-10-15; false for other versions.
 export fn uuid_ticks(u: Uuid, out: uint64*) -> bool {
   var v: int32 = uuid_version(u);
   if (uuid_variant(u) != UUID_VARIANT_RFC) { return false; }
@@ -344,8 +294,7 @@ export fn uuid_ticks(u: Uuid, out: uint64*) -> bool {
   return false;
 }
 
-// Unix milliseconds of a v1, v6 or v7 UUID (v1 and v6 rounded down, times
-// before 1970 give false). False for other versions.
+// v1 and v6 round down; times before 1970 and other versions give false.
 export fn uuid_unix_ms(u: Uuid, out: uint64*) -> bool {
   if (uuid_variant(u) != UUID_VARIANT_RFC) { return false; }
   if (uuid_version(u) == 7) {
@@ -359,18 +308,16 @@ export fn uuid_unix_ms(u: Uuid, out: uint64*) -> bool {
   return true;
 }
 
-// The 14-bit clock sequence of a v1 or v6 UUID.
 export fn uuid_clock_seq(u: Uuid) -> uint16 {
   return (uint16)((((uint32)u.b[8] << (uint32)8) | (uint32)u.b[9]) & (uint32)0x3FFF);
 }
 
-// The 6-byte node of a v1 or v6 UUID.
+// out receives 6 bytes.
 export fn uuid_node(u: Uuid, out: uint8*) {
   for i in 0..6 { out[i] = u.b[i + 10]; }
 }
 
-// Converts a v1 UUID to the v6 UUID with the same fields (RFC 9562 section
-// 5.6), or back. Other versions are returned unchanged.
+// Other versions are returned unchanged.
 export fn uuid_v1_to_v6(u: Uuid) -> Uuid {
   var t: uint64 = 0;
   if (uuid_version(u) != 1 || !uuid_ticks(u, &t)) { return u; }

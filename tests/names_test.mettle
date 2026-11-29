@@ -1,5 +1,4 @@
-// v3 and v5 against Python's uuid module on 400 names, including empty
-// names and lengths around the 64-byte hash block.
+// v3 and v5 against Python's uuid on 400 names.
 import "std/io";
 import "uuid/uuid";
 import "tutil";

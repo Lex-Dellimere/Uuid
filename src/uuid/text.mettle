@@ -1,17 +1,5 @@
-// text: parsing and formatting.
-//
-// Accepted forms (RFC 9562 section 4, RFC 9562's URN, Microsoft's braces),
-// any mix of upper and lower case hex:
-//
-//   67e55044-10b1-426f-9247-bb680e5fe0c8          hyphenated, 36 chars
-//   67e5504410b1426f9247bb680e5fe0c8              simple, 32 chars
-//   {67e55044-10b1-426f-9247-bb680e5fe0c8}        braced, 38 chars
-//   urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8 URN, 45 chars ("urn:uuid:" in any case)
-//
-// Nothing else is accepted: no spaces, no partial hyphens, no braces on the
-// simple form. The form is known from the length alone, so the parser does
-// fixed-offset table lookups with no searching, the same plan as Rust's
-// uuid crate. Errors never read past the input.
+// Parsing and formatting of the hyphenated, simple, URN and braced forms.
+// Strict: no spaces, no partial hyphens, no braces on the simple form.
 
 import "std/core";
 import "std/mem";
@@ -23,13 +11,12 @@ export const UUID_FMT_SIMPLE: int32 = 1;
 export const UUID_FMT_URN: int32 = 2;
 export const UUID_FMT_BRACED: int32 = 3;
 
-// Why a parse failed: the byte offset of the problem and a short message.
 export struct UuidError {
   at: int64;
   why: string;
 }
 
-// Hex digit value for each byte, or 255 for anything that is not hex.
+// 255 for a byte that is not a hex digit.
 const UT_HEX: uint8[256] = [
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
@@ -49,7 +36,6 @@ const UT_HEX: uint8[256] = [
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255
 ];
 
-// Where each of the 16 bytes starts in the hyphenated form.
 const UT_POS: int64[16] = [0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34];
 
 const UT_LOWER: string = "0123456789abcdef";
@@ -61,10 +47,8 @@ fn ut_fail(e: UuidError*, at: int64, why: string) -> bool {
   return false;
 }
 
-// Decodes 32 hex digits from p. With hyph set, p is the 36-char form and
-// hyphens must sit at 8, 13, 18 and 23. All 16 bytes are decoded first and
-// the bad-digit flags ORed together, so a valid input takes no branches in
-// the loop; only a failed parse goes back to find where.
+// Decodes 32 hex digits from p; with hyph set, hyphens must sit at 8, 13, 18 and 23.
+// Bad digits are ORed together and checked once, so a valid input has no per-digit branch.
 fn ut_decode(p: uint8*, hyph: bool, base: int64, out: Uuid*, e: UuidError*) -> bool {
   if (hyph) {
     if (p[8] != (uint8)'-') { return ut_fail(e, base + 8, "expected '-'"); }
@@ -97,8 +81,7 @@ fn ut_lower(c: uint8) -> uint8 {
   return c;
 }
 
-// Parses any accepted form into *out. On failure fills *e and returns false;
-// *out is then unspecified.
+// On failure fills *e and returns false; *out is then unspecified.
 export fn uuid_parse_into(s: string, out: Uuid*, e: UuidError*) -> bool {
   var n: int64 = (int64)s.length;
   var p: uint8* = (uint8*)s.chars;
@@ -119,7 +102,6 @@ export fn uuid_parse_into(s: string, out: Uuid*, e: UuidError*) -> bool {
   return ut_fail(e, 0, "wrong length: a UUID is 32, 36, 38 or 45 characters");
 }
 
-// Parses, returning false on any error.
 export fn uuid_try_parse(s: string, out: Uuid*) -> bool {
   var e: UuidError;
   return uuid_parse_into(s, out, &e);
@@ -137,21 +119,20 @@ export fn uuid_valid(s: string) -> bool {
   return uuid_try_parse(s, &u);
 }
 
-// Parses, or gives the nil UUID when s is not a UUID.
+// The nil UUID when s does not parse.
 export fn uuid_parse_or_nil(s: string) -> Uuid {
   var u: Uuid;
   if (uuid_try_parse(s, &u)) { return u; }
   return uuid_nil();
 }
 
-// Parses exactly 16 raw bytes; false if n is not 16.
+// False unless n is 16.
 export fn uuid_from_slice(p: uint8*, n: int64, out: Uuid*) -> bool {
   if (n != 16) { return false; }
   *out = uuid_from_bytes(p);
   return true;
 }
 
-// The length uuid_encode writes for a format: 36, 32, 45 or 38.
 export fn uuid_encoded_len(format: int32) -> int64 {
   if (format == UUID_FMT_SIMPLE) { return 32; }
   if (format == UUID_FMT_URN) { return 45; }
@@ -159,10 +140,7 @@ export fn uuid_encoded_len(format: int32) -> int64 {
   return 36;
 }
 
-// Writes u into buf in the given format, lower case unless upper is set.
-// buf needs uuid_encoded_len(format) bytes; no terminating zero is added.
-// Returns the number of bytes written. Like the parser it works at fixed
-// offsets from a table, with no branches per digit.
+// buf needs uuid_encoded_len(format) bytes; no terminating zero is added. Returns the length written.
 export fn uuid_encode(u: Uuid, format: int32, upper: bool, buf: uint8*) -> int64 {
   var digits: string = UT_LOWER;
   if (upper) { digits = UT_UPPER; }
@@ -193,7 +171,7 @@ export fn uuid_encode(u: Uuid, format: int32, upper: bool, buf: uint8*) -> int64
   return n;
 }
 
-// A new string in the given format. The caller owns it (free its chars).
+// The caller owns the string: free its chars.
 export fn uuid_format(u: Uuid, format: int32, upper: bool) -> string {
   var n: int64 = uuid_encoded_len(format);
   var buf: uint8* = (uint8*)malloc(n + 1);
@@ -202,7 +180,6 @@ export fn uuid_format(u: Uuid, format: int32, upper: bool) -> string {
   return str_from_bytes((cstring)buf, n);
 }
 
-// The usual lower-case hyphenated form, as a new string.
 export fn uuid_to_string(u: Uuid) -> string {
   return uuid_format(u, UUID_FMT_HYPHENATED, false);
 }

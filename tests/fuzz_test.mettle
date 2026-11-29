@@ -1,5 +1,4 @@
-// Fuzz the parsers with random and mutated input: they must never crash or
-// read out of bounds, and whatever parses must format back to the same value.
+// Random and mutated input never crashes the parsers, and what parses formats back.
 import "std/io";
 import "std/mem";
 import "std/conv";
@@ -16,12 +15,10 @@ fn main() -> int32 {
     var n: int64 = 0;
     var k: uint64 = t_rand() % (uint64)4;
     if (k == 0) {
-      // Pure noise of a likely length.
       var lens: int64[6] = [26, 32, 36, 38, 45, 0];
       n = lens[(int64)(t_rand() % (uint64)6)];
       for i in 0..n { buf[i] = (uint8)t_rand(); }
     } else {
-      // A valid string in some form, with a few bytes changed.
       var u: Uuid = uuid_from_u64(t_rand(), t_rand());
       var f: int32 = (int32)(t_rand() % (uint64)4);
       n = uuid_encode(u, f, (t_rand() & (uint64)1) == (uint64)1, buf);
@@ -56,7 +53,6 @@ fn main() -> int32 {
     }
   }
   t_ok("some inputs parsed", parsed > ROUNDS / 10);
-  // Every prefix of a valid string, so short reads are checked too.
   for n in 0..(int64)good.length + 1 {
     var u: Uuid;
     uuid_try_parse(str_slice(good, 0, n), &u);

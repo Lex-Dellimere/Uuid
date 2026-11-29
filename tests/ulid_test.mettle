@@ -25,7 +25,6 @@ fn check_corpus() {
 
 fn check_parse() {
   var u: UuidUlid;
-  // The spec's example and lower case.
   t_ok("spec example", uuid_ulid_try_parse("01ARZ3NDEKTSV4RRFFQ69G5FAV", &u));
   var v: UuidUlid;
   t_ok("lower case", uuid_ulid_try_parse("01arz3ndektsv4rrffq69g5fav", &v) && uuid_ulid_eq(u, v));

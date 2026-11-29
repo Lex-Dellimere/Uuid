@@ -51,7 +51,6 @@ fn check_corpus() {
     t_ok("variant {h}", uuid_variant(u) == (int32)str_to_i64_or(t_field(line, 4), -1));
     t_ok("round trip {h}", t_is(u, h));
     check_forms(h, u);
-    // Order matches string order of the lower-case hyphenated form.
     var c: int32 = uuid_cmp(prev, u);
     var sc: int32 = 0;
     for i in 0..36 {

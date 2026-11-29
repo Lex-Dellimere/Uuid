@@ -1,10 +1,4 @@
-// ulid: ULIDs (https://github.com/ulid/spec), a 128-bit id that sorts by time.
-//
-// 48 bits of Unix milliseconds, then 80 random bits, written as 26
-// characters of Crockford base32 (0-9 and A-Z without I, L, O and U).
-// Decoding ignores case. The largest ULID is 7ZZZZZZZZZZZZZZZZZZZZZZZZZ;
-// anything above it is refused. A ULID has the same 16 bytes as a UUID, so
-// it converts both ways for free, though it carries no version or variant.
+// ULIDs: 48-bit Unix milliseconds and 80 random bits as 26 characters of Crockford base32.
 
 import "std/core";
 import "std/mem";
@@ -21,7 +15,7 @@ export struct UuidUlid {
 
 const UL_ALPHA: string = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-// Value of each byte as a base32 digit, 255 if it is not one.
+// 255 for a byte that is not a base32 digit.
 const UL_DEC: uint8[128] = [
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
@@ -52,7 +46,7 @@ fn ul_set(u: UuidUlid*, hi: uint64, lo: uint64) {
   }
 }
 
-// A ULID from its parts: 48-bit milliseconds and 10 random bytes.
+// rand10 is 10 random bytes.
 export fn uuid_ulid_from(unix_ms: uint64, rand10: uint8*) -> UuidUlid {
   var u: UuidUlid;
   for i in 0..6 { u.b[i] = (uint8)(unix_ms >> (uint64)(40 - 8 * i)); }
@@ -82,12 +76,11 @@ export fn uuid_ulid_eq(a: UuidUlid, b: UuidUlid) -> bool {
   return uuid_ulid_cmp(a, b) == 0;
 }
 
-// Writes the 26 characters to buf. No terminating zero.
+// Writes 26 characters to buf; no terminating zero.
 export fn uuid_ulid_encode(u: UuidUlid, buf: uint8*) {
   var hi: uint64 = ul_hi(u);
   var lo: uint64 = ul_lo(u);
-  // Take 5 bits at a time from the low end; the first character gets the
-  // top 3 bits.
+  // Five bits at a time from the low end; the first character holds the top 3 bits.
   var k: int64 = 25;
   while (k >= 0) {
     buf[k] = (uint8)UL_ALPHA[(int64)(lo & (uint64)31)];
@@ -97,7 +90,7 @@ export fn uuid_ulid_encode(u: UuidUlid, buf: uint8*) {
   }
 }
 
-// A new 26-character string. The caller owns it (free its chars).
+// The caller owns the string: free its chars.
 export fn uuid_ulid_to_string(u: UuidUlid) -> string {
   var buf: uint8* = (uint8*)malloc(27);
   uuid_ulid_encode(u, buf);
@@ -146,11 +139,8 @@ export fn uuid_ulid_parse(s: string) -> Result<UuidUlid, UuidError> {
   return Err(e);
 }
 
-// A monotonic ULID generator, as the spec describes: in the same
-// millisecond the 80 random bits go up by one. If they would overflow, or
-// the clock steps back, the generator keeps counting from the last value,
-// moving to the next millisecond when needed, so it never fails and never
-// goes down. Zero-initialised is ready to use. Not locked.
+// Monotonic: within a millisecond the 80 random bits go up by one; an overflow or a clock that steps
+// back keeps counting from the last value. Zero-initialised is ready to use. Not locked.
 export struct UuidUlidGen {
   last: UuidUlid;
   used: bool;
@@ -165,8 +155,7 @@ export fn uuid_ulid_next(g: UuidUlidGen*, unix_ms: uint64) -> UuidUlid {
     g->used = true;
     return g->last;
   }
-  // Add one to the whole 128-bit value: a carry out of the random part
-  // moves the time on by a millisecond.
+  // A carry out of the random part moves the time on by a millisecond.
   var hi: uint64 = ul_hi(g->last);
   var lo: uint64 = ul_lo(g->last) + 1;
   if (lo == (uint64)0) { hi = hi + 1; }
@@ -177,7 +166,7 @@ export fn uuid_ulid_next(g: UuidUlidGen*, unix_ms: uint64) -> UuidUlid {
 var ul_gen: UuidUlidGen;
 var ul_lock: SyncMutex;
 
-// A ULID for now. Values from this process only ever go up.
+// Values from this process only ever go up.
 export fn uuid_ulid() -> UuidUlid {
   var ms: uint64 = (uint64)time_unix_ms();
   sync_mutex_lock(&ul_lock);

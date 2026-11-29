@@ -16,13 +16,13 @@ struct Uuid { b: uint8[16]; }   // network order (big-endian)
 |---|---|
 | `uuid_nil() -> Uuid` | all zeros |
 | `uuid_max() -> Uuid` | all ones |
-| `uuid_is_nil(u) -> bool`, `uuid_is_max(u) -> bool` | |
+| `uuid_is_nil(u) -> bool`, `uuid_is_max(u) -> bool` | tests for nil and max |
 | `uuid_version(u) -> int32` | high 4 bits of byte 6 |
 | `uuid_variant(u) -> int32` | `UUID_VARIANT_NCS`, `_RFC`, `_MICROSOFT` or `_FUTURE` |
 | `uuid_set_version(u*, v)` | sets the version and the RFC variant |
 | `uuid_cmp(a, b) -> int32` | -1, 0, 1, as unsigned 128-bit numbers |
-| `uuid_eq(a, b)`, `uuid_lt(a, b)` | |
-| `uuid_hash(u) -> uint64` | well mixed, not keyed |
+| `uuid_eq(a, b)`, `uuid_lt(a, b)` | equal, less than |
+| `uuid_hash(u) -> uint64` | not keyed |
 | `uuid_hash_ptr(p)`, `uuid_equal_ptr(a, b)` | for `std/collections` maps |
 
 ## Bytes and fields
@@ -44,11 +44,11 @@ Formats: `UUID_FMT_HYPHENATED` (36), `UUID_FMT_SIMPLE` (32), `UUID_FMT_URN` (45)
 |---|---|
 | `uuid_parse(s) -> Result<Uuid, UuidError>` | any form, any case |
 | `uuid_parse_into(s, out*, err*) -> bool` | same, without the Result |
-| `uuid_try_parse(s, out*) -> bool` | |
-| `uuid_valid(s) -> bool` | |
-| `uuid_parse_or_nil(s) -> Uuid` | |
+| `uuid_try_parse(s, out*) -> bool` | parse, false on error |
+| `uuid_valid(s) -> bool` | true if s parses |
+| `uuid_parse_or_nil(s) -> Uuid` | nil when s does not parse |
 | `uuid_encode(u, format, upper, buf) -> int64` | writes into buf, returns length |
-| `uuid_encoded_len(format) -> int64` | |
+| `uuid_encoded_len(format) -> int64` | length of a format |
 | `uuid_format(u, format, upper) -> string` | new string |
 | `uuid_to_string(u) -> string` | lower-case hyphenated |
 
@@ -90,16 +90,11 @@ you pass and take no lock.
 
 | Function | What it does |
 |---|---|
-| `uuid_ulid() -> UuidUlid` | now, monotonic, locked |
+| `uuid_ulid() -> UuidUlid` | the current time, monotonic, locked |
 | `uuid_ulid_next(gen*, unix_ms)` with `UuidUlidGen` | your own generator |
 | `uuid_ulid_from(unix_ms, rand10)` | from parts |
 | `uuid_ulid_ms(u)` | its milliseconds |
 | `uuid_ulid_encode(u, buf)`, `uuid_ulid_to_string(u)` | 26 characters |
-| `uuid_ulid_parse(s)`, `uuid_ulid_parse_into`, `uuid_ulid_try_parse` | any case |
+| `uuid_ulid_parse(s)`, `uuid_ulid_parse_into`, `uuid_ulid_try_parse` | parse, any case |
 | `uuid_ulid_to_uuid(u)`, `uuid_ulid_from_uuid(x)` | same 16 bytes |
-| `uuid_ulid_cmp(a, b)`, `uuid_ulid_eq(a, b)` | |
-
-## Hashes
-
-Versions 3 and 5 use cryptex's `cr_md5_*` and `cr_sha1_*`. Neither hash is
-for security.
+| `uuid_ulid_cmp(a, b)`, `uuid_ulid_eq(a, b)` | compare, equal |

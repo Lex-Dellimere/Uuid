@@ -1,7 +1,4 @@
-// mbuild.mettle: the project file for uuid. `mbuild help` lists its commands.
-//
-// Layout: src/uuid.mettle is the facade; modules sit in src/uuid/.
-// Tests: tests/<name>_test.mettle, run with `mbuild test` and `mbuild test -r`.
+// The uuid project file; `mbuild help` lists its commands.
 import "mbuild/api";
 
 fn project() {
@@ -14,12 +11,11 @@ fn project() {
   mb_bin("ids", "examples/ids.mettle");
 }
 
-// cryptex by path until the registry is live; then mb_dep("cryptex", "0.3.0").
+// cryptex by path until the registry is live.
 fn deps() {
   mb_dep_path("cryptex", "../cryptex");
 }
 
-// bench: build the benchmark in release and run it (`mbuild bench`).
 fn cmd_bench(a: MbArgs*) -> int32 {
   if (mb_mbuild("build -r") != 0) { return 1; }
   return mb_cmd_run(mb_cmd(mb_out("bench", mb_os(), "release")));

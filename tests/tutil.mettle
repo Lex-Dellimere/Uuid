@@ -43,7 +43,6 @@ export fn t_read(path: string) -> string {
   return str_from_bytes((cstring)buf, got);
 }
 
-// The next line of text at *pos, without its newline. *pos moves past it.
 export fn t_line(text: string, pos: int64*) -> string {
   var st: int64 = *pos;
   var i: int64 = st;
@@ -52,7 +51,6 @@ export fn t_line(text: string, pos: int64*) -> string {
   return str_slice(text, st, i - st);
 }
 
-// Field k (from 0) of a tab-separated line, or "" if there is none.
 export fn t_field(line: string, k: int32) -> string {
   var i: int64 = 0;
   var f: int32 = 0;
@@ -76,7 +74,6 @@ export fn t_streq(a: string, b: string) -> bool {
   return true;
 }
 
-// Parses or fails the test.
 export fn t_u(s: string) -> Uuid {
   var u: Uuid;
   if (!uuid_try_parse(s, &u)) {
@@ -86,7 +83,6 @@ export fn t_u(s: string) -> Uuid {
   return u;
 }
 
-// True if u formats (lower-case hyphenated) to exactly s.
 export fn t_is(u: Uuid, s: string) -> bool {
   var f: string = uuid_to_string(u);
   var ok: bool = t_streq(f, s);
@@ -94,7 +90,6 @@ export fn t_is(u: Uuid, s: string) -> bool {
   return ok;
 }
 
-// A simple repeatable random generator (xorshift64*).
 var g_rng: uint64 = 88172645463325252;
 export fn t_rand() -> uint64 {
   g_rng = g_rng ^ (g_rng >> (uint64)12);
@@ -103,7 +98,6 @@ export fn t_rand() -> uint64 {
   return g_rng * (uint64)2685821657736338717;
 }
 
-// An unsigned decimal number; 0 for anything else.
 export fn t_u64(s: string) -> uint64 {
   var v: uint64 = 0;
   for i in 0..(int64)s.length {
