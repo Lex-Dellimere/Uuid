@@ -1,4 +1,4 @@
-// bench: nanoseconds per operation (`mbuild bench`, release build).
+// bench: nanoseconds per operation (`mbuild bench`, release build)
 import "std/io";
 import "std/time";
 import "uuid/uuid";
@@ -57,7 +57,10 @@ fn main() -> int32 {
   report("v5 (short name)", t0, N / 10);
 
   t0 = time_mono_ns();
-  for i in 0..N { sink = sink + uuid_hash(u); u.b[0] = (uint8)i; }
+  for i in 0..N {
+    sink = sink + uuid_hash(u);
+    u.b[0] = (uint8)i;
+  }
   report("hash", t0, N);
 
   println("(ignore: {sink % 10})");

@@ -1,4 +1,4 @@
-// The Uuid type, its fields, comparison, hashing and byte order.
+// the Uuid type, its fields, comparison, hashing and byte order
 
 import "std/core";
 
@@ -6,7 +6,7 @@ export struct Uuid {
   b: uint8[16];
 }
 
-// Variants (RFC 9562 section 4.1), from the high bits of byte 8.
+// variants (RFC 9562 section 4.1), from the high bits of byte 8
 export const UUID_VARIANT_NCS: int32 = 0;       // 0xxx: old Apollo NCS
 export const UUID_VARIANT_RFC: int32 = 1;       // 10xx: RFC 9562 (and 4122)
 export const UUID_VARIANT_MICROSOFT: int32 = 2; // 110x: old Microsoft GUIDs
@@ -24,14 +24,14 @@ export fn uuid_max() -> Uuid {
   return u;
 }
 
-// Reads 16 bytes from p.
+// reads 16 bytes from p
 export fn uuid_from_bytes(p: uint8*) -> Uuid {
   var u: Uuid;
   for i in 0..16 { u.b[i] = p[i]; }
   return u;
 }
 
-// Writes 16 bytes to out.
+// writes 16 bytes to out
 export fn uuid_to_bytes(u: Uuid, out: uint8*) {
   for i in 0..16 { out[i] = u.b[i]; }
 }
@@ -57,7 +57,7 @@ export fn uuid_lo(u: Uuid) -> uint64 {
   return v;
 }
 
-// d4 is 8 bytes.
+// d4 is 8 bytes
 export fn uuid_from_fields(d1: uint32, d2: uint16, d3: uint16, d4: uint8*) -> Uuid {
   var u: Uuid;
   u.b[0] = (uint8)(d1 >> (uint32)24);
@@ -72,15 +72,16 @@ export fn uuid_from_fields(d1: uint32, d2: uint16, d3: uint16, d4: uint8*) -> Uu
   return u;
 }
 
-// d4 receives 8 bytes.
+// d4 receives 8 bytes
 export fn uuid_to_fields(u: Uuid, d1: uint32*, d2: uint16*, d3: uint16*, d4: uint8*) {
-  *d1 = ((uint32)u.b[0] << (uint32)24) | ((uint32)u.b[1] << (uint32)16) | ((uint32)u.b[2] << (uint32)8) | (uint32)u.b[3];
+  *d1 = ((uint32)u.b[0] << (uint32)24) | ((uint32)u.b[1] << (uint32)16) |
+      ((uint32)u.b[2] << (uint32)8) | (uint32)u.b[3];
   *d2 = (uint16)(((uint32)u.b[4] << (uint32)8) | (uint32)u.b[5]);
   *d3 = (uint16)(((uint32)u.b[6] << (uint32)8) | (uint32)u.b[7]);
   for i in 0..8 { d4[i] = u.b[i + 8]; }
 }
 
-// Microsoft GUID memory order: first three fields little-endian, last 8 bytes as they are.
+// Microsoft GUID memory order: first three fields little-endian, last 8 bytes as they are
 export fn uuid_from_bytes_le(p: uint8*) -> Uuid {
   var u: Uuid;
   u.b[0] = p[3];
@@ -107,7 +108,7 @@ export fn uuid_to_bytes_le(u: Uuid, out: uint8*) {
   for i in 8..16 { out[i] = u.b[i]; }
 }
 
-// 0 to 15; meaningful only when the variant is UUID_VARIANT_RFC.
+// 0 to 15, meaningful only when the variant is UUID_VARIANT_RFC
 export fn uuid_version(u: Uuid) -> int32 {
   return (int32)(u.b[6] >> (uint8)4);
 }
@@ -137,7 +138,7 @@ export fn uuid_is_max(u: Uuid) -> bool {
   return acc == (uint8)255;
 }
 
-// -1, 0 or 1, comparing as unsigned 128-bit numbers (RFC 9562 section 6.11).
+// -1, 0 or 1, comparing as unsigned 128-bit numbers (RFC 9562 section 6.11)
 export fn uuid_cmp(a: Uuid, b: Uuid) -> int32 {
   var x: uint64 = uuid_hi(a);
   var y: uint64 = uuid_hi(b);
@@ -168,7 +169,7 @@ fn uuid_mix64(x: uint64) -> uint64 {
   return k;
 }
 
-// Not keyed: do not use where an attacker picks the UUIDs.
+// not keyed: do not use where an attacker picks the UUIDs
 export fn uuid_hash(u: Uuid) -> uint64 {
   return uuid_mix64(uuid_hi(u) ^ uuid_mix64(uuid_lo(u) + (uint64)0x9e3779b97f4a7c15));
 }

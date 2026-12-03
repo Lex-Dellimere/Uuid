@@ -1,4 +1,4 @@
-// Prints one UUID of each kind and reads one back.
+// prints one UUID of each kind and reads one back
 import "std/io";
 import "std/mem";
 import "uuid/uuid";

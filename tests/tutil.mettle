@@ -1,4 +1,4 @@
-// Shared helpers for the test programs: checks, data files, fields.
+// shared helpers for the test programs: checks, data files, fields
 
 import "std/io";
 import "std/mem";
@@ -23,7 +23,7 @@ export fn t_done(what: string) -> int32 {
   return 0;
 }
 
-// Reads a whole file. The bytes are never freed: test data lives until exit.
+// reads a whole file. the bytes are never freed: test data lives until exit
 export fn t_read(path: string) -> string {
   var fd: int64 = file_open(path, FILE_READ);
   if (fd < 0) {

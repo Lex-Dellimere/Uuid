@@ -1,4 +1,4 @@
-// v3 and v5 against Python's uuid on 400 names.
+// v3 and v5 against Python's uuid on 400 names
 import "std/io";
 import "uuid/uuid";
 import "tutil";

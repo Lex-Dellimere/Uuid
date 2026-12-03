@@ -1,5 +1,5 @@
-// Parsing and formatting of the hyphenated, simple, URN and braced forms.
-// Strict: no spaces, no partial hyphens, no braces on the simple form.
+// parsing and formatting of the hyphenated, simple, URN and braced forms.
+// strict: no spaces, no partial hyphens, no braces on the simple form
 
 import "std/core";
 import "std/mem";
@@ -16,7 +16,7 @@ export struct UuidError {
   why: string;
 }
 
-// 255 for a byte that is not a hex digit.
+// 255 for a byte that is not a hex digit
 const UT_HEX: uint8[256] = [
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
   255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
@@ -47,8 +47,8 @@ fn ut_fail(e: UuidError*, at: int64, why: string) -> bool {
   return false;
 }
 
-// Decodes 32 hex digits from p; with hyph set, hyphens must sit at 8, 13, 18 and 23.
-// Bad digits are ORed together and checked once, so a valid input has no per-digit branch.
+// decodes 32 hex digits from p. with hyph set, hyphens must sit at 8, 13, 18 and 23.
+// bad digits are ORed together and checked once, so a valid input has no per-digit branch
 fn ut_decode(p: uint8*, hyph: bool, base: int64, out: Uuid*, e: UuidError*) -> bool {
   if (hyph) {
     if (p[8] != (uint8)'-') { return ut_fail(e, base + 8, "expected '-'"); }
@@ -81,7 +81,7 @@ fn ut_lower(c: uint8) -> uint8 {
   return c;
 }
 
-// On failure fills *e and returns false; *out is then unspecified.
+// on failure fills *e and returns false. *out is then unspecified
 export fn uuid_parse_into(s: string, out: Uuid*, e: UuidError*) -> bool {
   var n: int64 = (int64)s.length;
   var p: uint8* = (uint8*)s.chars;
@@ -119,14 +119,14 @@ export fn uuid_valid(s: string) -> bool {
   return uuid_try_parse(s, &u);
 }
 
-// The nil UUID when s does not parse.
+// the nil UUID when s does not parse
 export fn uuid_parse_or_nil(s: string) -> Uuid {
   var u: Uuid;
   if (uuid_try_parse(s, &u)) { return u; }
   return uuid_nil();
 }
 
-// False unless n is 16.
+// false unless n is 16
 export fn uuid_from_slice(p: uint8*, n: int64, out: Uuid*) -> bool {
   if (n != 16) { return false; }
   *out = uuid_from_bytes(p);
@@ -140,7 +140,8 @@ export fn uuid_encoded_len(format: int32) -> int64 {
   return 36;
 }
 
-// buf needs uuid_encoded_len(format) bytes; no terminating zero is added. Returns the length written.
+// buf needs uuid_encoded_len(format) bytes and no terminating zero is added.
+// returns the length written
 export fn uuid_encode(u: Uuid, format: int32, upper: bool, buf: uint8*) -> int64 {
   var digits: string = UT_LOWER;
   if (upper) { digits = UT_UPPER; }
@@ -171,7 +172,7 @@ export fn uuid_encode(u: Uuid, format: int32, upper: bool, buf: uint8*) -> int64
   return n;
 }
 
-// The caller owns the string: free its chars.
+// the caller owns the string: free its chars
 export fn uuid_format(u: Uuid, format: int32, upper: bool) -> string {
   var n: int64 = uuid_encoded_len(format);
   var buf: uint8* = (uint8*)malloc(n + 1);

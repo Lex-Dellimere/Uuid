@@ -1,4 +1,4 @@
-// Random and mutated input never crashes the parsers, and what parses formats back.
+// random and mutated input never crashes the parsers, and what parses formats back
 import "std/io";
 import "std/mem";
 import "std/conv";

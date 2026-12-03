@@ -1,4 +1,4 @@
-// Generated UUIDs: versions, variants, uniqueness and time order.
+// generated UUIDs: versions, variants, uniqueness and time order
 import "std/io";
 import "std/time";
 import "uuid/uuid";
@@ -16,11 +16,16 @@ fn check_v4() {
     ones = ones + (int64)(u.b[0] & (uint8)1);
     prev = u;
   }
-  // A fair bit: about N/2 ones.
+  // a fair bit: about N/2 ones
   t_ok("v4 bits look random", ones > N / 2 - 600 && ones < N / 2 + 600);
   var many: Uuid[64];
   t_ok("v4 fill", uuid_v4_fill(&many[0], 64));
-  for i in 0..64 { t_ok("v4 fill version", uuid_version(many[i]) == 4 && uuid_variant(many[i]) == UUID_VARIANT_RFC); }
+  for i in 0..64 {
+    t_ok(
+      "v4 fill version",
+      uuid_version(many[i]) == 4 && uuid_variant(many[i]) == UUID_VARIANT_RFC
+    );
+  }
   t_ok("v4 fill differs", !uuid_eq(many[0], many[63]));
 }
 
@@ -37,7 +42,7 @@ fn check_v7() {
   var after: uint64 = (uint64)time_unix_ms();
   t_ok("v7 time", uuid_unix_ms(prev, &ms) && ms >= before && ms <= after + 2);
 
-  // A frozen clock and a clock that steps back still go up.
+  // a frozen clock and a clock that steps back still go up
   var g: UuidV7Gen;
   g.last_ms = 0;
   g.counter = 0;

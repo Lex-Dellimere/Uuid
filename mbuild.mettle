@@ -1,4 +1,4 @@
-// The uuid project file; `mbuild help` lists its commands.
+// the uuid project file. `mbuild help` lists its commands
 import "mbuild/api";
 
 fn project() {
@@ -11,7 +11,7 @@ fn project() {
   mb_bin("ids", "examples/ids.mettle");
 }
 
-// cryptex by path until the registry is live.
+// cryptex by path until the registry is live
 fn deps() {
   mb_dep_path("cryptex", "../cryptex");
 }
